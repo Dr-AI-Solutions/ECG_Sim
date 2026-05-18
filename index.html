@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador ECG de Urgencias</title>
+    <style>
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            color: #00ff66;
+            margin-bottom: 5px;
+        }
+        .subtitulo {
+            color: #888;
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+        
+        /* Contenedores de Botones */
+        .seccion-controles {
+            background-color: #1a1a1a;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #2a2a2a;
+            margin-bottom: 20px;
+            max-width: 93%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .grupo-control {
+            margin-bottom: 15px;
+        }
+        .grupo-control:last-child {
+            margin-bottom: 0;
+        }
+        .titulo-control {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #888;
+            letter-spacing: 1px;
+            margin-top: 0;
+            margin-bottom: 8px;
+            text-align: left;
+            font-weight: bold;
+        }
+        .menu-botones {
+            display: flex;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        /* Estilos de Botones */
+        .btn-caso {
+            background-color: #2a2a2a;
+            color: #fff;
+            border: 1px solid #444;
+            padding: 10px 20px;
+            font-size: 13px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-caso:hover, .btn-caso.activo {
+            background-color: #ff3333;
+            border-color: #ff3333;
+            color: #fff;
+        }
+        .btn-derivada {
+            background-color: #222;
+            color: #00ffff;
+            border: 1px solid #005555;
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-derivada:hover, .btn-derivada.activo {
+            background-color: #00ffff;
+            color: #000;
+            border-color: #00ffff;
+        }
+        .btn-velocidad {
+            background-color: #222;
+            color: #ffcc00;
+            border: 1px solid #665500;
+            padding: 6px 14px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-velocidad:hover, .btn-velocidad.activo {
+            background-color: #ffcc00;
+            color: #000;
+            border-color: #ffcc00;
+        }
+        .btn-corte {
+            background-color: #112233;
+            color: #ff00ff;
+            border: 1px solid #aa00aa;
+            padding: 6px 14px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-corte.activo {
+            background-color: #ff00ff;
+            color: #000;
+            border-color: #ff00ff;
+        }
+
+        /* Disposición de los visores principales */
+        .pantalla-principal {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .panel {
+            background-color: #1a1a1a;
+            border: 2px solid #333;
+            border-radius: 8px;
+            width: 46%;
+            height: 380px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Panel de tratamiento inferior */
+        .panel-tratamiento {
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            max-width: 93%;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: left;
+        }
+        .conducta-titulo {
+            color: #ffcc00;
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Simulador Electrofisiológico Cardíaco</h1>
+    <p class="subtitulo">Monitor de Entrenamiento para Urgencias Clínicas</p>
+
+    <!-- SECCIÓN DE CONTROLES UNIFICADA -->
+    <div class="seccion-controles">
+        <div class="grupo-control">
+            <p class="titulo-control">1. Escenario Clínico</p>
+            <div class="menu-botones" id="contenedor-casos">
+                <button class="btn-caso activo" style="border-color: #00ff66;">Ritmo Sinusal (Normal)</button>
+                <button class="btn-caso">1. IAMCEST</button>
+                <button class="btn-caso">2. Hiperkalemia Severa</button>
+                <button class="btn-caso">3. TPSV</button>
+            </div>
+        </div>
+        
+        <div class="grupo-control">
+            <p class="titulo-control">2. Eje de Observación (Plano Frontal)</p>
+            <div class="menu-botones">
+                <button class="btn-derivada activo">DI</button>
+                <button class="btn-derivada">DII</button>
+                <button class="btn-derivada">DIII</button>
+                <button class="btn-derivada">aVR</button>
+                <button class="btn-derivada">aVL</button>
+                <button class="btn-derivada">aVF</button>
+            </div>
+        </div>
+
+        <div class="grupo-control">
+            <p class="titulo-control">3. Herramientas de Análisis Avanzado</p>
+            <div class="menu-botones">
+                <button class="btn-velocidad activo" data-vel="1">1x (Normal)</button>
+                <button class="btn-velocidad" data-vel="0.4">0.4x (Lento)</button>
+                <button class="btn-velocidad" data-vel="0.1">0.1x (Ultra Lento)</button>
+                <button class="btn-velocidad" data-vel="0" style="color: #ff3333; border-color: #551111;">Pausa</button>
+                <button class="btn-corte" id="btn-corte-anat">Ver Interior (Corte)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLAS DE VISUALIZACIÓN -->
+    <div class="pantalla-principal">
+        <div class="panel" id="visor-3d">
+            <h3 style="color: #00ffff;">Vistas e Impulso 3D</h3>
+            <p style="color: #666;">[Cargando entorno tridimensional...]</p>
+        </div>
+
+        <div class="panel" id="visor-ecg" style="position: relative; overflow: hidden; justify-content: flex-start; border-color: #00ff66;">
+            <h3 id="texto-derivada" style="color: #00ff66; margin: 10px 0; z-index: 10; padding-left: 15px;">Trazado ECG Activo (DI)</h3>
+            <canvas id="lienzo-ecg" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></canvas>
+        </div>
+    </div>
+
+    <!-- PANEL DE MANEJO TERAPÉUTICO -->
+    <div class="panel-tratamiento" id="guia-clinica">
+        <h3 class="conducta-titulo">Conducta y Manejo en Urgencias</h3>
+        <p style="color: #aaa;">Selecciona un caso clínico arriba para desplegar los mecanismos fisiopatológicos, la farmacodinamia de urgencia y los protocolos adaptados a la realidad de la red asistencial chilena.</p>
+    </div>
+
+    <!-- ENLACES A LAS LIBRERÍAS 3D Y AL CARGADOR GLTF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <!-- LÓGICA DEL SIMULADOR -->
+    <script>
+        // ==========================================================
+        // 1. MOTOR 3D, BISTURÍ VIRTUAL Y CARGA DE MODELO ANATÓMICO REAL
+        // ==========================================================
+        const contenedor = document.getElementById('visor-3d');
+        contenedor.innerHTML = '<h3 style="color: #00ffff; margin: 10px 0; z-index:10; position:relative; padding-left:15px;">Vistas e Impulso 3D</h3>';
+
+        const escena = new THREE.Scene();
+        escena.background = new THREE.Color(0x1a1a1a);
+
+        const camara = new THREE.PerspectiveCamera(60, contenedor.clientWidth / (contenedor.clientHeight - 40), 0.1, 1000);
+        camara.position.set(0, 0, 2.3);
+
+        const renderizador = new THREE.WebGLRenderer({ antialias: true });
+        renderizador.setSize(contenedor.clientWidth - 20, contenedor.clientHeight - 60);
+        renderizador.localClippingEnabled = true; 
+        contenedor.appendChild(renderizador.domElement);
+
+        const controles = new THREE.OrbitControls(camara, renderizador.domElement);
+        controles.enableDamping = true;
+
+        // Plano del bisturí virtual coronal
+        const planoCorteAnatomico = new THREE.Plane(new THREE.Vector3(0, 0, -1), 999);
+
+        // Iluminación hemisférica y focal para destacar relieves anatómicos reales
+        const luzAmbiental = new THREE.AmbientLight(0xffffff, 0.55);
+        escena.add(luzAmbiental);
+        const luzFocal = new THREE.DirectionalLight(0xffffff, 0.85);
+        luzFocal.position.set(3, 4, 5);
+        escena.add(luzFocal);
+
+        // Definición de materiales para el corazón real
+        const materialCorazonReal = new THREE.MeshStandardMaterial({
+            color: 0x6e2329,
+            roughness: 0.4,
+            metalness: 0.1,
+            transparent: true,
+            opacity: 0.7,
+            side: THREE.DoubleSide,
+            clippingPlanes: [planoCorteAnatomico]
+        });
+
+        // INTENTO DE CARGAR EL ARCHIVO ANATÓMICO REAL (corazon.glb)
+        const cargador = new THREE.GLTFLoader();
+        let modeloCorazon = null;
+
+        cargador.load(
+            'corazon.glb', 
+            function (gltf) {
+                // Si el archivo existe en la carpeta, lo añade a la escena
+                modeloCorazon = gltf.scene;
+                modeloCorazon.traverse((child) => {
+                    if (child.isMesh) {
+                        child.material = materialCorazonReal;
+                    }
+                });
+                // Ajustes de escala y posición para centrarlo en nuestro visor
+                modeloCorazon.scale.set(1.0, 1.0, 1.0);
+                modeloCorazon.position.set(0, 0, 0);
+                escena.add(modeloCorazon);
+                console.log("Modelo anatómico real cargado con éxito.");
+            },
+            undefined,
+            function (error) {
+                // FALLBACK: Si no lo encuentra, dibuja el modelo simulado para que no falle la app
+                console.warn("No se encontró 'corazon.glb' localmente. Cargando geometría de respaldo...");
+                const grupoRespaldo = new THREE.Group();
+                
+                const geoAuriculas = new THREE.SphereGeometry(0.48, 16, 16).scale(1.1, 0.75, 0.9);
+                const auriculasMesh = new THREE.Mesh(geoAuriculas, materialCorazonReal);
+                auriculasMesh.position.set(-0.05, 0.22, 0); // Desviación anatómica real de aurículas
+                grupoRespaldo.add(auriculasMesh);
+
+                const geoVentriculos = new THREE.ConeGeometry(0.53, 0.88, 16).rotateX(Math.PI);
+                const ventriculosMesh = new THREE.Mesh(geoVentriculos, materialCorazonReal);
+                ventriculosMesh.position.set(0, -0.22, 0);
+                grupoRespaldo.add(ventriculosMesh);
+
+                modeloCorazon = grupoRespaldo;
+                escena.add(modeloCorazon);
+            }
+        );
+
+        // ==========================================================
+        // CONFIGURACIÓN CORREGIDA DEL SISTEMA CARDIONECTOR (VISTA FRONTAL FIEL)
+        // La derecha del paciente (Nodo SA) queda a la IZQUIERDA de la pantalla.
+        // ==========================================================
+        const nodoSA = new THREE.Vector3(-0.22, 0.38, 0.12);      // Aurícula Derecha (Izquierda pantalla)
+        const nodoAV = new THREE.Vector3(-0.04, 0.02, 0.12);      // Unión AV central
+        const hazHis = new THREE.Vector3(0.02, -0.15, 0.08);      // Tabique interventricular superior
+        const purkinjeIzquierdo = new THREE.Vector3(0.28, -0.52, 0.1); // Ventrículo Izquierdo (Derecha pantalla)
+        const purkinjeDerecho = new THREE.Vector3(-0.28, -0.52, 0.05); // Ventrículo Derecho (Izquierda pantalla)
+
+        function crearMarcadorNodo(pos, color, tam) {
+            const geo = new THREE.SphereGeometry(tam, 8, 8);
+            const mat = new THREE.MeshBasicMaterial({ color: color });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.copy(pos);
+            escena.add(mesh);
+        }
+        crearMarcadorNodo(nodoSA, 0x00ff66, 0.035); 
+        crearMarcadorNodo(nodoAV, 0xffcc00, 0.035); 
+
+        function crearViaConduccion(desde, hasta) {
+            const geo = new THREE.BufferGeometry().setFromPoints([desde, hasta]);
+            const mat = new THREE.LineBasicMaterial({ color: 0x555555 });
+            const linea = new THREE.Line(geo, mat);
+            escena.add(linea);
+        }
+        crearViaConduccion(nodoSA, nodoAV);
+        crearViaConduccion(nodoAV, hazHis);
+        crearViaConduccion(hazHis, purkinjeIzquierdo);
+        crearViaConduccion(hazHis, purkinjeDerecho);
+
+        // ELEMENTOS MÓVILES DEL IMPULSO
+        const geoImpulso = new THREE.ConeGeometry(0.035, 0.08, 8).rotateX(Math.PI / 2);
+        const matImpulso = new THREE.MeshBasicMaterial({ color: 0xff1111 });
+        const frenteIzquierdo = new THREE.Mesh(geoImpulso, matImpulso);
+        const frenteDerecho = new THREE.Mesh(geoImpulso, matImpulso);
+        escena.add(frenteIzquierdo);
+        escena.add(frenteDerecho);
+
+        // ESTELA DE PARTÍCULAS RESIDUALES
+        const maxParticulasTrail = 45;
+        const particulasTrail = [];
+        const geoTrail = new THREE.SphereGeometry(0.015, 4, 4);
+        const matTrailBase = new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true });
+
+        for(let i=0; i<maxParticulasTrail; i++) {
+            const pMesh = new THREE.Mesh(geoTrail, matTrailBase.clone());
+            pMesh.visible = false;
+            escena.add(pMesh);
+            particulasTrail.push({ mesh: pMesh, edad: 0 });
+        }
+
+        function dejarEstela(posicion) {
+            let part = particulasTrail.find(p => !p.mesh.visible);
+            if (!part) {
+                part = particulasTrail.reduce((vieja, p) => p.edad > vieja.edad ? p : vieja, particulasTrail[0]);
+            }
+            part.mesh.position.copy(posicion);
+            part.mesh.visible = true;
+            part.mesh.material.opacity = 1.0;
+            part.edad = 0;
+        }
+
+        function actualizarEstela() {
+            particulasTrail.forEach(p => {
+                if(p.mesh.visible) {
+                    p.edad += 1;
+                    p.mesh.material.opacity -= 0.035; 
+                    if(p.mesh.material.opacity <= 0 || estadoActual === 'tpsv') {
+                        p.mesh.visible = false;
+                    }
+                }
+            });
+        }
+
+        // VECTOR DE FUERZA (FLECHA DEL EJE ELÉCTRICO NETO)
+        const flechaEje = new THREE.ArrowHelper(new THREE.Vector3(1,0,0), new THREE.Vector3(0,0,0), 1.1, 0xffff00, 0.2, 0.12);
+        escena.add(flechaEje);
+
+
+        // ==========================================================
+        // 2. MOTOR DEL ELECTROCARDIOGRAMA (CANVAS)
+        // ==========================================================
+        const canvas = document.getElementById('lienzo-ecg');
+        const contexto = canvas.getContext('2d');
+        const contenedorEcg = document.getElementById('visor-ecg');
+        const guiaClinica = document.getElementById('guia-clinica');
+
+        let posicionX = 0;
+        let yCentral = 0;
+        let t = 0; 
+        let estadoActual = 'sinusal'; 
+        let derivadaActual = 'DI'; 
+        let factorVelocidadGlobal = 1.0; 
+
+        function dibujarCuadricula() {
+            contexto.save();
+            contexto.lineWidth = 0.4;
+            contexto.strokeStyle = '#321c1f'; 
+            for (let x = 0; x < canvas.width; x += 6) {
+                contexto.beginPath(); contexto.moveTo(x, 0); contexto.lineTo(x, canvas.height); contexto.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += 6) {
+                contexto.beginPath(); contexto.moveTo(0, y); contexto.lineTo(canvas.width, y); contexto.stroke();
+            }
+            contexto.lineWidth = 0.9;
+            contexto.strokeStyle = '#5a2228'; 
+            for (let x = 0; x < canvas.width; x += 30) {
+                contexto.beginPath(); contexto.moveTo(x, 0); contexto.lineTo(x, canvas.height); contexto.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += 30) {
+                contexto.beginPath(); contexto.moveTo(0, y); contexto.lineTo(canvas.width, y); contexto.stroke();
+            }
+            contexto.restore();
+        }
+
+        function ajustarCanvas() {
+            canvas.width = contenedorEcg.clientWidth;
+            canvas.height = contenedorEcg.clientHeight;
+            yCentral = canvas.height / 2 + 20;
+            contexto.clearRect(0, 0, canvas.width, canvas.height);
+            dibujarCuadricula();
+            contexto.lineWidth = 1.3;
+            contexto.strokeStyle = '#00ff66';
+        }
+
+        const baseDeDatosCasos = {
+            sinusal: {
+                guia: `<h3 style="color: #00ff66; margin-top:0;">Ritmo Sinusal Normal</h3>
+                       <p><strong>Correlación Fisiológica (Vista Frontal Quirúrgica):</strong> Observa cómo el impulso se genera correctamente a la izquierda de la pantalla (Aurícula Derecha del paciente) en el Nodo SA $\rightarrow$ avanza despolarizando el miocardio auricular hacia el centro (Onda P) $\rightarrow$ se detiene en el Nodo AV (Segmento PR) $\rightarrow$ y se dispara con fuerza vectoriales hacia el Ventrículo Izquierdo (Derecha de tu pantalla) provocando la deflexión positiva en DI y DII (Complejo QRS).</p>`
+            },
+            iamcest: {
+                guia: `<h3 style="color: #ff3333; margin-top:0;">1. IAMCEST de Pared Anterior</h3>
+                       <p><strong>Mecanismo Dinámico:</strong> Infarto transmural agudo. El tejido lesionado altera las fuerzas de repolarización del ventrículo anterior, manteniendo el vector eléctrico (flecha amarilla) desplazado rígidamente hacia adelante, lo que dibuja la onda de lesión (supradesnivel ST) de forma ininterrumpida.</p>`
+            },
+            hiperkalemia: {
+                guia: `<h3 style="color: #ffcc00; margin-top:0;">2. Hiperkalemia Severa</h3>
+                       <p><strong>Fisiopatología:</strong> Reducción crítica de la velocidad de conducción celular por inactivación de canales de Na+. Al usar las velocidades lentas (**0.4x** o **0.1x**) verás claramente la torpeza con la que el estímulo desciende por el Haz de His hacia ambos ápices, ensanchando la espiga del QRS en el papel milimetrado.</p>`
+            },
+            tpsv: {
+                guia: `<h3 style="color: #00ffff; margin-top:0;">3. Taquicardia Paroxística Supraventricular</h3>
+                       <p><strong>Mecanismo de Reentrada:</strong> El centro automático del marcapasos superior está anulado. Corta el corazón con el botón de disección y observa el circuito circular patológico atrapado dentro de la estructura del Nodo AV.</p>`
+            }
+        };
+
+        function obtenerVoltajeECG(fase) {
+            let volt = 0;
+            if (estadoActual === 'sinusal') {
+                if (fase > 10 && fase < 25) volt -= Math.sin((fase - 10) * Math.PI / 15) * 8; 
+                if (fase >= 35 && fase < 38) volt += (fase - 35) * 4; 
+                if (fase >= 38 && fase < 42) volt -= (fase - 38) * 22; 
+                if (fase >= 42 && fase < 46) volt += (fase - 42) * 15; 
+                if (fase > 65 && fase < 85) volt -= Math.sin((fase - 65) * Math.PI / 20) * 12; 
+            } 
+            else if (estadoActual === 'iamcest') {
+                if (fase > 10 && fase < 25) volt -= Math.sin((fase - 10) * Math.PI / 15) * 8;
+                if (fase >= 35 && fase < 37) volt += 4;
+                if (fase >= 37 && fase < 41) volt -= 60;
+                if (fase >= 41 && fase < 45) volt += 30;
+                if (fase >= 45 && fase < 85) volt -= Math.sin((fase - 45) * Math.PI / 40) * 35; 
+            } 
+            else if (estadoActual === 'hiperkalemia') {
+                if (fase >= 25 && fase < 32) volt += 5;
+                if (fase >= 32 && fase < 42) volt -= 38;
+                if (fase >= 42 && fase < 52) volt += 25;
+                if (fase > 60 && fase < 85) volt -= Math.sin((fase - 60) * Math.PI / 25) * 45; 
+            } 
+            else if (estadoActual === 'tpsv') {
+                if (fase >= 10 && fase < 13) volt += 4;
+                if (fase >= 13 && fase < 17) volt -= 55;
+                if (fase >= 17 && fase < 21) volt += 20;
+                if (fase > 25 && fase < 40) volt -= Math.sin((fase - 25) * Math.PI / 15) * 15;
+            }
+
+            let factorDerivada = 1.0;
+            if (derivadaActual === 'DI') factorDerivada = 0.8;
+            if (derivadaActual === 'DII') factorDerivada = 1.2;
+            if (derivadaActual === 'DIII') factorDerivada = 0.4;
+            if (derivadaActual === 'aVR') factorDerivada = -1.0; // Inversión total en brazo derecho
+            if (derivadaActual === 'aVL') factorDerivada = -0.2;
+            if (derivadaActual === 'aVF') factorDerivada = 1.0;
+
+            return (volt * factorDerivada) + yCentral;
+        }
+
+
+        // ==========================================================
+        // 3. LOGICA COORDINADA Y ANIMACIÓN DE LA DISECCIÓN
+        // ==========================================================
+        ajustarCanvas();
+        contexto.beginPath();
+        contexto.moveTo(0, yCentral);
+
+        function animarSimulador() {
+            let velocidadCaso = 2.0; 
+            if(estadoActual === 'tpsv') velocidadCaso = 4.5;
+            if(estadoActual === 'hiperkalemia') velocidadCaso = 1.4;
+
+            let incrementoTiempo = velocidadCaso * factorVelocidadGlobal;
+            t += incrementoTiempo;
+
+            let duracionCiclo = estadoActual === 'tpsv' ? 45 : 100; 
+            let faseActual = t % duracionCiclo;
+
+            let posL = new THREE.Vector3().copy(nodoSA);
+            let posR = new THREE.Vector3().copy(nodoSA);
+            let impulsoVisible = false;
+
+            if (estadoActual === 'tpsv') {
+                impulsoVisible = true;
+                let anguloBucle = t * 0.4;
+                let radioBucle = 0.07;
+                posL.set(nodoAV.x + Math.cos(anguloBucle)*radioBucle, nodoAV.y + Math.sin(anguloBucle)*radioBucle, nodoAV.z);
+                posR.copy(posL);
+                if (incrementoTiempo > 0) dejarEstela(posL);
+            } 
+            else {
+                // CORREGIDO: Secuencia espacial de Izquierda a Derecha de la pantalla
+                if (faseActual >= 10 && faseActual < 25) {
+                    impulsoVisible = true;
+                    let pct = (faseActual - 10) / 15;
+                    posL.lerpVectors(nodoSA, nodoAV, pct);
+                    posR.copy(posL);
+                    if (incrementoTiempo > 0 && faseActual % 2 < 1) dejarEstela(posL);
+                }
+                else if (faseActual >= 25 && faseActual < 35) {
+                    impulsoVisible = true;
+                    posL.copy(nodoAV);
+                    posR.copy(nodoAV);
+                    let escalaPulso = 1.0 + Math.sin(t*0.2)*0.2;
+                    frenteIzquierdo.scale.set(escalaPulso, escalaPulso, escalaPulso);
+                }
+                else if (faseActual >= 35 && faseActual <= 46) {
+                    impulsoVisible = true;
+                    let pctQRS = (faseActual - 35) / 11;
+                    
+                    if (pctQRS < 0.3) {
+                        let pctHis = pctQRS / 0.3;
+                        posL.lerpVectors(nodoAV, hazHis, pctHis);
+                        posR.copy(posL);
+                    } else {
+                        let pctRamas = (pctQRS - 0.3) / 0.7;
+                        posL.lerpVectors(hazHis, purkinjeIzquierdo, pctRamas); // Desborda a ventrículo izquierdo
+                        posR.lerpVectors(hazHis, purkinjeDerecho, pctRamas);   // Desborda a ventrículo derecho
+                    }
+                    if (incrementoTiempo > 0) {
+                        dejarEstela(posL);
+                        dejarEstela(posR);
+                    }
+                }
+            }
+
+            frenteIzquierdo.visible = impulsoVisible;
+            frenteDerecho.visible = impulsoVisible;
+            if(impulsoVisible) {
+                frenteIzquierdo.position.copy(posL);
+                frenteDerecho.position.copy(posR);
+            }
+
+            if (incrementoTiempo > 0) actualizarEstela();
+
+            // CORREGIDO: Eje de despolarización normal apunta abajo y a la derecha de la pantalla (Ventriculo Izquierdo)
+            let nuevoEje = new THREE.Vector3();
+            if (estadoActual === 'sinusal') {
+                let mag = (faseActual >= 35 && faseActual <= 46) ? 1.2 : 0.2;
+                nuevoEje.set(0.6, -0.8, 0).normalize().multiplyScalar(mag); // Hacia abajo-derecha de la pantalla
+            } else if (estadoActual === 'iamcest') {
+                nuevoEje.set(0.1, -0.3, 0.9).normalize().multiplyScalar(1.0);
+            } else if (estadoActual === 'hiperkalemia') {
+                nuevoEje.set(-0.7, -0.7, 0).normalize().multiplyScalar(0.7); // Desviado a la extrema izquierda pantalla (derecha paciente)
+            } else if (estadoActual === 'tpsv') {
+                let ang = t * 0.25; nuevoEje.set(Math.cos(ang), Math.sin(ang), 0).normalize().multiplyScalar(1.1);
+            }
+            flechaEje.setDirection(nuevoEje.clone().normalize());
+            flechaEje.setLength(nuevoEje.length(), 0.2, 0.1);
+
+            // DIBUJO DEL ECG
+            if (incrementoTiempo > 0) {
+                let alturaY = obtenerVoltajeECG(faseActual);
+                posicionX += 2.2;
+                contexto.lineTo(posicionX, alturaY);
+                contexto.stroke();
+
+                if (posicionX >= canvas.width) {
+                    posicionX = 0;
+                    contexto.clearRect(0, 0, canvas.width, canvas.height);
+                    dibujarCuadricula();
+                    contexto.beginPath();
+                    contexto.moveTo(0, alturaY);
+                }
+            }
+
+            controles.update();
+            renderizador.render(escena, camara);
+            requestAnimationFrame(animarSimulador);
+        }
+
+        // EVENTOS: CASOS CLÍNICOS
+        const botonesCasos = document.querySelectorAll('.btn-caso');
+        const mapeoEstados = ['sinusal', 'iamcest', 'hiperkalemia', 'tpsv'];
+        botonesCasos.forEach((b, idx) => {
+            b.addEventListener('click', () => {
+                botonesCasos.forEach(btn => btn.classList.remove('activo'));
+                b.classList.add('activo');
+                estadoActual = mapeoEstados[idx];
+                guiaClinica.innerHTML = baseDeDatosCasos[estadoActual].guia;
+                
+                posicionX = 0; contexto.clearRect(0, 0, canvas.width, canvas.height);
+                dibujarCuadricula(); contexto.beginPath(); contexto.moveTo(0, yCentral);
+                particulasTrail.forEach(p => p.mesh.visible = false);
+            });
+        });
+
+        // EVENTOS: DERIVADAS Y ENFOQUES DE CÁMARA CORREGIDOS
+        const botonesDerivadas = document.querySelectorAll('.btn-derivada');
+        botonesDerivadas.forEach((b) => {
+            b.addEventListener('click', () => {
+                botonesDerivadas.forEach(btn => btn.classList.remove('activo'));
+                b.classList.add('activo');
+                derivadaActual = b.innerText;
+                document.getElementById('texto-derivada').innerText = `Trazado ECG Activo (${derivadaActual})`;
+
+                // Posiciones de cámara fijas para enfocar los vectores geométricos reales
+                if (derivadaActual === 'DI') camara.position.set(0, 0, 2.3);
+                else if (derivadaActual === 'DII') camara.position.set(1.3, -1.9, 0.8);
+                else if (derivadaActual === 'DIII') camara.position.set(-1.3, -1.9, 0.8);
+                else if (derivadaActual === 'aVR') camara.position.set(-2.0, 1.15, 0.8);
+                else if (derivadaActual === 'aVL') camara.position.set(2.0, 1.15, 0.8);
+                else if (derivadaActual === 'aVF') camara.position.set(0, -2.3, 0.4);
+                
+                camara.lookAt(0, 0, 0); controles.update();
+                posicionX = 0; contexto.clearRect(0, 0, canvas.width, canvas.height);
+                dibujarCuadricula(); contexto.beginPath(); contexto.moveTo(0, yCentral);
+            });
+        });
+
+        // EVENTOS: REGULACIÓN DE VELOCIDAD
+        const botonesVel = document.querySelectorAll('.btn-velocidad');
+        botonesVel.forEach((b) => {
+            b.addEventListener('click', () => {
+                botonesVel.forEach(btn => btn.classList.remove('activo'));
+                b.classList.add('activo');
+                factorVelocidadGlobal = parseFloat(b.getAttribute('data-vel'));
+            });
+        });
+
+        // INTERRUPTOR: CONTROL DEL BISTURÍ CORONAL
+        const btnCorte = document.getElementById('btn-corte-anat');
+        let corteActivo = false;
+
+        btnCorte.addEventListener('click', () => {
+            corteActivo = !corteActivo;
+            if (corteActivo) {
+                btnCorte.classList.add('activo');
+                planoCorteAnatomico.constant = 0.02; // Desplaza el plano para revelar el interior
+            } else {
+                btnCorte.classList.remove('activo');
+                planoCorteAnatomico.constant = 999;  // Retira el plano de corte
+            }
+        });
+
+        // Inicio
+        animarSimulador();
+        window.addEventListener('resize', () => {
+            ajustarCanvas();
+            camara.aspect = contenedor.clientWidth / (contenedor.clientHeight - 40);
+            camara.updateProjectionMatrix();
+            renderizador.setSize(contenedor.clientWidth - 20, contenedor.clientHeight - 60);
+        });
+    </script>
+
+</body>
+</html>
